@@ -5,10 +5,15 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/aarathyr-itteloc/pokedexcli/internal/pokeapi"
 )
 
 type config struct {
 	commands map[string]cliCommand
+	client   *pokeapi.Client
+	Next     string
+	Previous string
 }
 
 type cliCommand struct {
@@ -28,6 +33,16 @@ func getCommands() map[string]cliCommand {
 			name:        "help",
 			description: "Displays a help message",
 			callback:    commandHelp,
+		},
+		"map": {
+			name:        "map",
+			description: "Display a list o locations",
+			callback:    commandMap,
+		},
+		"mapb": {
+			name:        "mapb",
+			description: "Display a list o locations, previous page",
+			callback:    commandMapb,
 		},
 	}
 }
