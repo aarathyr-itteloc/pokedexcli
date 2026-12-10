@@ -1,11 +1,8 @@
 package pokeapi
 
 import (
-	"encoding/json"
 	"fmt"
-	"io"
-	"log"
-	"net/http"
+	"net/url"
 )
 
 const LocationAreaURL = "https://pokeapi.co/api/v2/location-area/"
@@ -22,40 +19,32 @@ type LocationAreaResponse struct {
 	Results  []Location `json:"results"`
 }
 
-func (c *Client) ListLocations(url string) (LocationAreaResponse, error) {
+type PokemonEncounter struct {
+	Pokemon struct {
+		Name string `json:"name"`
+		URL  string `json:"url"`
+	} `json:"pokemon"`
+}
+
+type LocationArea struct {
+	Name              string             `json:"name"`
+	PokemonEncounters []PokemonEncounter `json:"pokemon_encounters"`
+}
+
+func (c *Client) ListLocations(pageURL string) (LocationAreaResponse, error) {
 	var data LocationAreaResponse
-
-	// 1. Cache hit: decode the cached bytes, no HTTP request.
-	if cached, ok := c.cache.Get(url); ok {
-		log.Printf("[DEBUG] cache hit: %s", url) // TEMPORARY
-		if err := json.Unmarshal(cached, &data); err != nil {
-			return LocationAreaResponse{}, err
-		}
-		return data, nil
-	}
-
-	// 2. Cache miss: fetch from the network.
-	log.Printf("[DEBUG] network request: %s", url) // TEMPORARY
-	res, err := c.httpClient.Get(url)
-	if err != nil {
+	if err := c.getJSON(pageURL, &data); err != nil {
 		return LocationAreaResponse{}, err
 	}
-	defer res.Body.Close()
-
-	if res.StatusCode < http.StatusOK || res.StatusCode > 299 {
-		return LocationAreaResponse{}, fmt.Errorf("unexpected status code: %d", res.StatusCode)
-	}
-
-	body, err := io.ReadAll(res.Body)
-	if err != nil {
-		return LocationAreaResponse{}, err
-	}
-
-	if err := json.Unmarshal(body, &data); err != nil {
-		return LocationAreaResponse{}, err
-	}
-
-	// 3. Only now, after the request and decoding both succeeded, cache the bytes.
-	c.cache.Add(url, body)
 	return data, nil
+}
+
+func (c *Client) GetLocationArea(name string) (LocationArea, error) {
+	endpoint := LocationAreaURL + url.PathEscape(name)
+
+	var area LocationArea
+	if err := c.getJSON(endpoint, &area); err != nil {
+		return LocationArea{}, fmt.Errorf("could not explore %q: %w", name, err)
+	}
+	return area, nil
 }

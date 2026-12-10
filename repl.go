@@ -12,6 +12,7 @@ import (
 type config struct {
 	commands map[string]cliCommand
 	client   *pokeapi.Client
+	pokedex  map[string]pokeapi.Pokemon
 	Next     string
 	Previous string
 }
@@ -19,7 +20,7 @@ type config struct {
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(cfg *config) error
+	callback    func(cfg *config, args ...string) error
 }
 
 func getCommands() map[string]cliCommand {
@@ -43,6 +44,26 @@ func getCommands() map[string]cliCommand {
 			name:        "mapb",
 			description: "Display a list o locations, previous page",
 			callback:    commandMapb,
+		},
+		"explore": {
+			name:        "explore",
+			description: "List the Pokemon in a location area: explore <area_name>",
+			callback:    commandExplore,
+		},
+		"catch": {
+			name:        "catch",
+			description: "Try to catch a Pokemon: catch <pokemon_name>",
+			callback:    commandCatch,
+		},
+		"inspect": {
+			name:        "inspect",
+			description: "Show details of a caught Pokemon: inspect <pokemon_name>",
+			callback:    commandInspect,
+		},
+		"pokedex": {
+			name:        "pokedex",
+			description: "List the Pokemon you have caught",
+			callback:    commandPokedex,
 		},
 	}
 }
@@ -72,9 +93,11 @@ func startRepl(cfg *config) {
 			continue
 		}
 
-		if err := command.callback(cfg); err != nil {
+		args := words[1:]
+		if err := command.callback(cfg, args...); err != nil {
 			fmt.Println(err)
 		}
+
 	}
 	if err := scanner.Err(); err != nil {
 		fmt.Fprintln(os.Stderr, "errore di lettura dell'input:", err)
